@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071320">
+  <title>Pie-Rat Bomb Brigade</title>
+  <link rel="icon" type="image/png" href="rat.png">
+  <style>
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    :root { color-scheme:dark; --lime:#dafa33; --bar:44px }
+    body { margin:0; height:100vh; height:100dvh; display:grid; place-items:center; overflow:hidden;
+           background:#040c15; color:#faf9f1; font:500 13px system-ui,sans-serif }
+    main { width:min(100vw,calc((100vh - var(--bar)) * 16 / 9));
+           width:min(100vw,calc((100dvh - var(--bar)) * 16 / 9)) }
+    #stage { position:relative; width:100%; aspect-ratio:16/9; background:#081727; display:grid; place-items:center }
+    #stage:fullscreen { width:100vw; height:100vh; background:#02060a }
+    canvas { display:block; width:100%; height:100%; position:absolute; touch-action:none; outline:none }
+    #stage:fullscreen canvas { width:min(100vw,177.778vh); height:min(100vh,62.5vw) }
+    #loader { position:absolute; inset:0; display:grid; place-content:center; justify-items:center;
+              background:radial-gradient(ellipse at 50% 65%,#10314a,#071321 69%); text-align:center }
+    h1 { margin:0; font:1000 clamp(42px,9vw,100px)/.95 'Arial Black',Arial,sans-serif;
+         letter-spacing:-.085em; transform:skew(-12deg); padding-right:.08em }
+    .sub { color:var(--lime); font-size:clamp(10px,1.55vw,15px); font-weight:900;
+           letter-spacing:.32em; margin:6px 0 clamp(18px,5vh,54px); padding-left:.32em }
+    progress { width:clamp(210px,23vw,300px); height:5px; border:0; appearance:none;
+               background:#25425c; color:var(--lime); transform:skew(-16deg) }
+    progress::-webkit-progress-bar { background:#25425c }
+    progress::-webkit-progress-value { background:var(--lime) }
+    progress::-moz-progress-bar { background:var(--lime) }
+    #status { font-variant-numeric:tabular-nums; margin:12px auto 0; max-width:36em; color:#d1e0eb; padding:0 1em }
+    a { color:var(--lime); margin-top:12px }
+    footer,button,.keys,.keys span { display:flex; align-items:center }
+    footer { height:var(--bar); padding-left:14px; justify-content:space-between; background:#091724; color:#bdd0df }
+    .keys { gap:clamp(10px,2vw,30px) }
+    .keys span { gap:6px }
+    kbd { font:700 11px system-ui,sans-serif; padding:1px 5px 2px; border:1px solid #394d5d;
+          border-radius:4px; color:#f3f7fb; white-space:nowrap }
+    button { gap:8px; font:inherit; background:none; color:white; padding:0 14px; height:100%; border:none; cursor:pointer }
+    button:hover,button:focus-visible { color:var(--lime) }
+    button:disabled { opacity:.5; cursor:wait }
+    .mobile { display:none }
+    @media(max-width:825px) { .keys .extra { display:none } }
+    @media(max-width:600px),(hover:none) and (pointer:coarse) {
+      .keys { display:none } .mobile { display:block } footer { font-size:12px }
+    }
+    @media(max-width:360px) { button span { display:none } }
+  </style>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="Pie-Rat Bomb Brigade">
+    <canvas id="unity-canvas" width="960" height="600" tabindex="0" aria-label="Pie-Rat Bomb Brigade. Enter starts a match."></canvas>
+    <div id="loader">
+      <h1>PIE-RAT</h1>
+      <div class="sub">BOMB BRIGADE</div>
+      <progress max="100" value="0" aria-label="Loading game"></progress>
+      <div id="status" role="status">Loading game</div>
+      <a id="retry" href="" hidden>Try again</a>
+      <noscript>Enable JavaScript to play.</noscript>
+    </div>
+  </section>
+  <footer>
+    <div class="keys">
+      <span><kbd>W A S D</kbd>Drive</span><span><kbd>Shift</kbd>Boost</span>
+      <span><kbd>Space</kbd>Jump</span><span class="extra"><kbd>E</kbd>Slide</span>
+      <span><kbd>F</kbd>Fire</span><span class="extra"><kbd>Q</kbd>Swap</span>
+      <span class="extra"><kbd>Esc</kbd>Pause</span>
+    </div>
+    <span class="mobile">Play with a keyboard or gamepad</span>
+    <button id="full" type="button" aria-label="Fullscreen" disabled>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/>
+      </svg><span>Fullscreen</span>
+    </button>
+  </footer>
+</main>
+<script src="Build/f82410690957762e07ed8ed1bb83ca6b.loader.js"></script>
+<script>
+  const canvas = document.getElementById('unity-canvas');
+  const stage = document.getElementById('stage');
+  const full = document.getElementById('full');
+  const loader = document.getElementById('loader');
+  const meter = loader.querySelector('progress');
+  const label = document.getElementById('status');
+  const retry = document.getElementById('retry');
+  const focusGame = () => canvas.focus({preventScroll:true});
+  function pixelRatio() {
+    return Math.min(window.devicePixelRatio || 1,
+      Math.sqrt(1440000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+  }
+  function fail(message) {
+    loader.hidden = false;
+    full.disabled = true;
+    label.textContent = message;
+    meter.hidden = true;
+    retry.hidden = false;
+  }
+  function progress(fraction) {
+    if (!retry.hidden) return;
+    meter.value = Math.floor(fraction * 100);
+    label.textContent = meter.value < 100 ? 'Loading game · ' + meter.value + '%' : 'Starting game';
+  }
+  canvas.addEventListener('pointerdown',focusGame);
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+  canvas.addEventListener('webglcontextlost',()=>fail('Graphics connection lost. Reload to start again.'));
+  full.hidden = !document.fullscreenEnabled;
+  full.onclick = async () => {
+    try { await stage.requestFullscreen(); }
+    catch { full.hidden = true; }
+    focusGame();
+  };
+  document.addEventListener('fullscreenchange',focusGame);
+
+  async function launch() {
+    if (typeof createUnityInstance !== 'function') {
+      fail('The player could not download. Check your connection and reload.');
+      return;
+    }
+    const game = await createUnityInstance(canvas,{
+      arguments: [],
+      dataUrl: "Build/79cbbef5d0b2e31dc06704eef2df6263.data.unityweb",
+      frameworkUrl: "Build/257ca0dddb032769b39e2d77119d6fea.framework.js.unityweb",
+      codeUrl: "Build/34c18abbbd2070000ea43815b541f724.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Saltwater Arcade",
+      productName: "Pie-Rat Bomb Brigade",
+      productVersion: "0.3.0",
+      devicePixelRatio: pixelRatio(),
+      showBanner(message,type) {
+        if(type==='error') {
+          console.error(message);
+          fail('Player error. Try reloading in a browser with WebGL 2 enabled.');
+        } else console.warn(message);
+      }
+    },progress);
+    if (!retry.hidden) return;
+    new ResizeObserver(()=>{game.Module.devicePixelRatio=pixelRatio()}).observe(canvas);
+    loader.hidden = true;
+    full.disabled = false;
+    focusGame();
+  }
+  launch().catch(error=>{
+    console.error(error);
+    fail('Could not start the game. Check your connection and enable WebGL 2 for this browser.');
+  });
+</script>
+</body>
+</html>
