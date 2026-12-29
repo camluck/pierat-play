@@ -167,7 +167,7 @@ progress::-moz-progress-bar { background:var(--lime) }
 #party-art[data-arena="1"] { background-image:url("arena1.jpg") }
 #party-art[data-arena="2"] { background-image:url("arena2.jpg") }
 #party-art[data-arena="3"] { background-image:url("arena3.jpg") }
-#party-art:is([data-arena="2"],[data-arena="3"]) { background-size:158% auto; background-position:center 31% }
+#party-art:is([data-arena="2"],[data-arena="3"]) { background-size:245% auto; background-position:98% 15% }
 .party-arena::before { content:""; z-index:-1; background:linear-gradient(5deg,#041428e6,#04142810 78%),linear-gradient(90deg,#04142893,transparent 78%) }
 #party-arena-count { color:var(--mint); text-shadow:0 1px 3px var(--ink) }
 #party-map { font-size:2.15cqw }

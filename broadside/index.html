@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="rat.png">
   <link rel="preload" href="Barlow.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="crew.jpg" as="image">
-  <link rel="stylesheet" href="studio.css?v=1">
+  <link rel="stylesheet" href="studio.css?v=2">
 </head>
 <body>
 <main>
@@ -143,7 +143,7 @@
     </div>
     <div class="keys" id="room-keys">
       <span><kbd>Tab</kbd>Navigate</span><span><kbd>Enter</kbd>Select</span>
-      <span class="dock-key"><kbd>Drag</kbd>Rotate boat</span><span class="dock-key"><kbd>Double-click</kbd>Reset view</span>
+      <span class="dock-key"><kbd>Double-click</kbd>Reset view</span>
       <span><kbd>Esc</kbd><span id="exit-label">Back</span></span>
     </div>
     <div class="keys" id="bindings">
@@ -178,7 +178,7 @@
   const pilot = byId('name'), code = byId('code'), alertBox = byId('alert');
   const goals = [
     'Damage rivals, sink boats and race through gold rings to score.',
-    'Hit the leader to steal the crown. Earn 10 points per second while you hold it.',
+    'First hit wins the crown. Hold it for +10 per second. Hit the holder to steal it.',
     'Sail through tunnel flags to claim them. Each flag earns 5 points per second.'
   ];
   const boats = ['#ffc419','#4acbff','#4feb91','#ff6b39','#fa63b1','#bf97ff','#fb3846','#ffe990'];
