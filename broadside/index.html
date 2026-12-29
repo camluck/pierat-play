@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="rat.png">
   <link rel="preload" href="Barlow.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="crew.jpg" as="image">
-  <link rel="stylesheet" href="studio.css?v=2">
+  <link rel="stylesheet" href="studio.css?v=4">
 </head>
 <body>
 <main>
@@ -49,7 +49,7 @@
           <button type="button" id="party-leave"><svg class="icon" aria-hidden="true"><use href="#pr-x"/></svg><span>Back</span></button>
         </div>
         <div class="party-home" id="party-home" hidden>
-          <p class="facts">2–8 pilots &nbsp; / &nbsp; 4 arenas &nbsp; / &nbsp; 4 modes</p>
+          <p class="facts">2–8 pilots &nbsp; / &nbsp; 4 arenas &nbsp; / &nbsp; 5 modes</p>
           <form id="party-form" novalidate autocomplete="off">
             <label><span class="party-label">Pilot name</span>
               <input id="party-name" placeholder="Your name" aria-describedby="party-alert" maxlength="14" required spellcheck="false" autocapitalize="words">
@@ -122,7 +122,7 @@
               <p id="party-goal" class="party-note"></p>
             </div>
             <div class="party-bots party-row">
-              <span><strong>Bot rivals</strong></span>
+              <span><strong id="party-bot-title">Bot rivals</strong><small id="party-fill"></small></span>
               <div class="party-step party-row" data-setting="bots"><b id="party-bots"></b></div>
             </div>
           </section>
@@ -130,6 +130,11 @@
         <p class="party-alert" id="party-alert" role="alert" hidden></p>
         <div class="party-row party-bottom" id="party-bottom" hidden>
           <div class="turn-info party-row"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11c0-3 4-5 9-5s9 2 9 5-4 5-9 5H4m3-3-3 3 3 3"/></svg>Drag to rotate your boat</div>
+          <div class="party-row" id="party-sides" role="group" aria-label="Pick a team" hidden>
+            <span class="party-label">Your team</span>
+            <button type="button" data-side="0">Tide</button>
+            <button type="button" data-side="1">Ember</button>
+          </div>
           <div role="status" class="party-status" id="party-status"></div>
           <button type="button" class="primary" id="party-go"></button>
         </div>
@@ -151,8 +156,10 @@
       <span class="battle"><kbd>Mouse</kbd>Aim</span>
       <span class="battle"><kbd>Left click</kbd>Shoot</span><span class="battle"><kbd>Right click</kbd>Pie</span>
       <span class="battle"><kbd>F</kbd>Gadget</span>
+      <span class="relay"><kbd>X</kbd>Pass</span>
       <span class="delivery"><kbd>Left click / F</kbd>Fire</span><span class="delivery"><kbd>Right click</kbd>Throttle</span>
-      <span><kbd>Q / Wheel</kbd>Swap</span>
+      <span class="gear"><kbd>Q / Wheel</kbd>Swap</span>
+      <span class="free"><kbd>R</kbd>Reset</span><span class="free"><kbd>Space ×2</kbd>Air dodge</span>
       <span class="movement"><kbd>Shift</kbd>Boost</span><span class="movement"><kbd>Space</kbd>Jump</span>
       <span class="extra"><kbd>E</kbd>Slide</span>
       <span class="extra"><kbd>P</kbd><span id="pause-label">Pause</span></span><span class="extra"><kbd>T</kbd>Next track</span>
@@ -180,8 +187,14 @@
     'Damage rivals, sink boats and race through gold rings to score.',
     'First hit wins the crown. Hold it for +10 per second. Hit the holder to steal it.',
     'Sail through tunnel flags to claim them. Each flag earns 5 points per second.',
-    'Collect pies and enter the fish’s gold ring. Score 10 each or 40 for three.'
+    'Collect pies and enter the fish’s gold ring. Score 10 each or 40 for three.',
+    'Feed the fish for 10 / 20 / 40. X passes to a marked teammate. Cross a pass to steal it. Feed within 6s of a catch for +5.'
   ];
+  const sides=['Tide','Ember'];
+  const sideButtons=Array.from(root.querySelectorAll('button[data-side]'));
+  const countSide=i=>state.players.filter(p=>p.side===i).length;
+  const swapper=i=>state.players.find(p=>p.side===i&&p.swap);
+  sideButtons.forEach((button,i)=>button.onclick=()=>send('side',i));
   const boats = ['#ffc419','#4acbff','#4feb91','#ff6b39','#fa63b1','#bf97ff','#fb3846','#ffe990'];
   let state = {view:'closed'}, notice='', copyTimer, previousList='', lastMap=-1;
   const send = (...args) => window.partyAction(...args);
@@ -241,7 +254,8 @@
         label.className='self';const mine=document.createElement('small');mine.textContent='You';label.append(mine);
       }
       if(p.ready&&!p.host)label.insertAdjacentHTML('beforeend',check);
-      label.setAttribute('aria-label',[p.name,rats[p.rat],finish[p.paint],kits[p.kit]].join(', '));
+      if(s.teamMode)slot.dataset.side=p.side;
+      label.setAttribute('aria-label',[p.name,rats[p.rat],finish[p.paint],kits[p.kit],s.teamMode?sides[p.side]:''].filter(Boolean).join(', '));
       return slot;
     }));
   }
@@ -342,6 +356,7 @@
       button.innerHTML=icon(step<0?'left':'right');
       button.onclick=()=>{
         if(!state.host||state.view!=='room')return;
+        if(key==='bots'&&state.teamMode)return send('sideSize',state.sideSize+step);
         const count=key==='bots'?0:state[key+'s'].length;
         const n=state[key]+step;
         send(key,count?(n+count)%count:Math.max(0,Math.min(n,8-state.players.length)));
@@ -354,6 +369,12 @@
     const waiting=state.players.filter(p=>!p.ready&&!p.host);
     const me=state.players.find(p=>p.id===state.self);
     let info=state.status;
+    if(state.teamMode&&!info&&me){
+      const other=swapper(1-me.side);
+      if(me.swap)info='Swap requested. Select your team to cancel.';
+      else if(other)info=other.name+' wants to swap. Choose '+sides[other.side]+' to accept.';
+      else if(state.players.some(p=>p.swap))info='Waiting for a team swap.';
+    }
     if(!info){
       if(state.host){
         if(count===1)info=state.bots?'Invite friends or start against bots.':'Invite a friend or add a bot to start.';
@@ -365,11 +386,11 @@
     }
     byId('status').textContent=notice||info;
     const go=byId('go');
-    go.disabled=state.host?!state.canStart:!me;
+    go.disabled=state.host?!state.canStart:!me||me.swap;
     go.textContent=state.host?(state.rounds?'Play again':'Start match'):(me?.ready?'Unready':'Ready up');
   }
   function drawRoster(players) {
-    const hash=JSON.stringify([state.host,state.self,state.rounds,players]);
+    const hash=JSON.stringify([state.host,state.self,state.teamMode,state.rounds,players]);
     if(hash===previousList)return;
     previousList=hash;
     const list=byId('pilots');
@@ -387,13 +408,17 @@
       const who=child(row,'span','party-pilot party-row','');
       const boat=child(who,'i','',index+1);
       boat.style.setProperty('--boat',boats[p.paint]);
+      if(state.teamMode){
+        row.dataset.side=p.side;
+        child(who,'span','side-name',sides[p.side]);
+      }
       child(who,'b','',p.name).title=p.name;
       if(self)child(who,'small','','You');
       if(state.rounds){
         child(row,'span','score',Number.isFinite(p.score)?p.score:'—');
         child(row,'span','score',p.wins||0);
       }else child(row,'span','character',rats[p.rat]);
-      const badge=p.host?'Host':p.ready?'Ready':'Waiting';
+      const badge=p.swap?'Swap':p.host?'Host':p.ready?'Ready':'Waiting';
       child(row,'span','party-state '+badge.toLowerCase(),badge);
       if(state.host&&!self&&!p.host){
         const btn=child(row,'button','kick','');
@@ -407,6 +432,21 @@
   }
   function room(s) {
     root.classList.toggle('played',!!s.rounds);
+    root.classList.toggle('teams',s.teamMode);
+    byId('sides').hidden=!s.teamMode;
+    if(s.teamMode){
+      const me=player();
+      sideButtons.forEach((button,i)=>{
+        const own=me.side===i;
+        const full=countSide(i)===s.sideSize;
+        const request=swapper(i);
+        const action=own?(me.swap?'Cancel · ':'✓ '):me.swap?'… ':request?'Accept · ':full?'Swap · ':'';
+        button.setAttribute('aria-pressed',String(own));
+        button.textContent=action+sides[i];
+        button.title=sides[i]+' · '+countSide(i)+' pilots, '+(s.sideSize-countSide(i))+' bots';
+        button.disabled=me.swap&&!own;
+      });
+    }
     byId('count').textContent='Pilots  '+s.players.length+' / 8';
     get('.party-code span').textContent=s.code;
     byId('copy-code').setAttribute('aria-label','Copy room code '+s.code);
@@ -421,13 +461,17 @@
     byId('map').textContent=s.maps[s.map];
     byId('rule').textContent=s.rules[s.rule];
     byId('goal').textContent=goals[s.rule];
-    byId('bots').textContent=s.bots;
+    byId('bot-title').textContent=s.teamMode?'Team size':'Bot rivals';
+    byId('fill').textContent=s.teamMode?' · '+s.bots+(s.bots===1?' bot':' bots'):'';
+    byId('bots').textContent=s.teamMode?s.sideSize+'v'+s.sideSize:s.bots;
     for(const row of selectors){
       const bots=row.dataset.setting==='bots';
       row.firstElementChild.hidden=row.lastElementChild.hidden=!s.host;
       if(bots){
-        row.firstElementChild.disabled=s.bots<=0;
-        row.lastElementChild.disabled=s.bots>=8-s.players.length;
+        row.firstElementChild.disabled=s.teamMode?s.sideSize<=Math.max(2,countSide(0),countSide(1)):s.bots<=0;
+        row.lastElementChild.disabled=s.teamMode?s.sideSize>=4:s.bots>=8-s.players.length;
+        row.firstElementChild.setAttribute('aria-label',s.teamMode?'Decrease team size':'Remove bot');
+        row.lastElementChild.setAttribute('aria-label',s.teamMode?'Increase team size':'Add bot');
       }
     }
     updateStatus();
@@ -485,8 +529,8 @@
   };
 })();
 </script>
-<script src="party.js?v=3"></script>
-<script src="Build/998d4f40acac5f823e21d2f963160118.loader.js"></script>
+<script src="party.js?v=4"></script>
+<script src="Build/3c24ac8a83d2a183018f3fc96423bbea.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -533,9 +577,9 @@
     }
     const game = await createUnityInstance(canvas,{
       arguments: [],
-      dataUrl: "Build/fd71800061d565e88459a30ad530589b.data.unityweb",
-      frameworkUrl: "Build/b85a8bc43b3c259df1a06bf3b0bfe068.framework.js.unityweb",
-      codeUrl: "Build/94a84d57ce32581d75bdbc59110eb171.wasm.unityweb",
+      dataUrl: "Build/333c13f102db1ecd34f58429b6415487.data.unityweb",
+      frameworkUrl: "Build/615674fc874ec0b62a3abbb65360b859.framework.js.unityweb",
+      codeUrl: "Build/324c0903b62910491ba98ac0e4db0d2e.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Pie-Rat Broadside",

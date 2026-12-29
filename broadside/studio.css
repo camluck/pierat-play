@@ -187,13 +187,32 @@ progress::-moz-progress-bar { background:var(--lime) }
 #party-go { width:18.4cqw; height:3.62cqw; font-size:1.94cqw; flex:none }
 .moored .party-alert { position:absolute; z-index:1; top:5.5cqw; left:50%; transform:translateX(-50%); background:var(--ink); padding:.7em 1em }
 
+/* Keep the live boats and custom paint visible even in a full room. */
+.teams [data-side="0"] { --side:#62e6d7 }
+.teams [data-side="1"] { --side:#ff947e }
+.teams .berth b { border-bottom:.22cqw solid var(--side) }
+.teams .turn-info,.keys:not(.team) .relay { display:none }
+.teams .side-name { font:400 1.15em/1 Barlow,sans-serif; color:var(--side); text-transform:uppercase; flex:none }
+.teams .party-pilot { gap:.4em }
+.teams .party-state.swap { color:#ffcd68 }
+.teams #party-goal { font-size:1cqw; line-height:1.26 }
+#party-fill { color:var(--dim); font-size:.94em }
+#party-sides { gap:.52cqw; flex:none }
+#party-sides .party-label { margin-right:.45cqw }
+#party-sides button {
+  color:var(--side); border:1px solid var(--side); padding:0 .8em; font-size:1.15cqw;
+  height:3cqw; min-width:7.3cqw; border-radius:.35cqw
+}
+#party-sides [aria-pressed=true] { color:var(--ink); background:var(--side) }
+#party-sides button:not(:disabled):hover { border-color:white; box-shadow:inset 0 0 0 1px white }
+
 footer { height:var(--bar); padding:0 1.55cqw; gap:1em; font-size:clamp(11px,1cqw,14px); background:#081420; color:var(--dim); border-top:1px solid #193044 }
 .keys { gap:1.5cqw; white-space:nowrap }
 .keys span { gap:.5em }
 kbd { font:inherit; font-size:.95em; padding:.1em .48em; border:1px solid #3b5366; border-radius:.3em; color:var(--ice); white-space:nowrap }
 #full { height:100%; margin-left:auto; color:var(--ice) }
 #full:hover { color:var(--lime) }
-.mobile,#bindings,#room-keys,.keys.classic .battle,.keys:not(.classic) .delivery { display:none }
+.keys:not(.freeride) .free,.keys.freeride :is(.gear,.battle),.mobile,#bindings,#room-keys,.keys.classic .battle,.keys:not(.classic) .delivery { display:none }
 .racing #bindings,main:has(#party:not([hidden])) #room-keys { display:flex }
 .racing #menu-keys,main:has(#party:not([hidden])) :is(#menu-keys,#bindings),main:not(:has(.moored)) .dock-key,main:has(#loader:not([hidden])) .keys { display:none }
 #bindings { gap:1.02cqw; font-size:clamp(10px,.89cqw,14px) }
@@ -238,6 +257,12 @@ kbd { font:inherit; font-size:.95em; padding:.1em .48em; border:1px solid #3b536
   .moored.played .party-columns { grid-template-columns:minmax(0,1fr) 10cqw 10cqw 15cqw 8cqw }
   .moored #party-pilots li { min-height:8cqw }
   .moored .party-controls { grid-template-rows:21cqw auto auto }
+  .teams #party-goal,.teams #party-sides button { font-size:3cqw }
+  .teams #party-sides button { height:8cqw; padding:0 .4em }
+  .teams #party-sides .party-label { display:none }
+  .moored.teams .party-wrap { grid-template-rows:10cqw 24cqw minmax(0,1fr) 19cqw }
+  .teams .party-bottom { display:grid; grid-template-columns:1fr auto; gap:.5cqw 1cqw }
+  .teams .party-status { grid-column:1/-1; grid-row:1; font-size:2.5cqw; text-align:left; margin:0 }
   .moored .party-arena { padding:3cqw }
   .moored .party-step { gap:1.5cqw }
   .moored .fit-row { gap:3cqw; padding:1.5cqw }

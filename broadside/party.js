@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   const maps=['Sunstroke Cay','Tub Trouble','Neon Narrows','Cinder Cove'];
-  const rules=['Broadside','Crown Chase','Port Royale','Pie Run'];
+  const TEAM=4;
+  const rules=['Broadside','Crown Chase','Port Royale','Pie Run','Team Pie Run'];
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>alphabet[x%32]).join('');
   const safeName=x=>String(x||'').replace(/[<>\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14)||'Skipper';
@@ -13,7 +14,9 @@
   const invite=params.get('room')?.toUpperCase();
   const namespace='pierat-broadside-2-';
   let name='', code=valid(invite)?invite:'', self, host=false;
-  let peer, generation=0, timer, phase='closed', map=0, rule=params.get('mode')==='pie-run'?3:0, bots=2, rounds=0;
+  let peer, generation=0, timer, phase='closed', map=0, bots=2, rounds=0;
+  let rule=params.get('mode')==='team-pie-run'?TEAM:params.get('mode')==='pie-run'?3:0;
+  let sideSize=2,soloBots=2;
   let players=[], pending=[], world='', error='', status='', library;
   let preview='', lastPreview='', savedStyle=null, requested=null, sequence=0;
   const wires=new Map();
@@ -28,7 +31,34 @@
   }
   function pilot(id,name,slot,style){
     return {id,name,host:slot===0,ready:slot===0,wins:0,score:0,revision:0,
+      side:0,swap:false,
       ...(style||{rat:slot,paint:slot,kit:0})};
+  }
+  const countSide=(side,list=players)=>list.filter(p=>p.side===side).length;
+  const smaller=()=>countSide(0)<=countSide(1)?0:1;
+  function pilotTeams(){
+    const teams=players.map(p=>p.side);
+    // Bot IDs follow human IDs. Keep the assignments stable for the round,
+    // including a bot taking over a disconnected pilot's slot.
+    let tide=countSide(0),ember=players.length-tide;
+    while(teams.length<2*sideSize){
+      if(tide<=ember){teams.push(0);tide++}
+      else {teams.push(1);ember++}
+    }
+    return teams;
+  }
+  function chooseSide(p,side){
+    if(rule!==TEAM||!number(side,1))return;
+    if(p.side===side||p.swap)p.swap=false;
+    else{
+      p.ready=p.host;
+      // No player can displace someone else without a reciprocal request.
+      const other=players.find(q=>q.side===side&&q.swap);
+      if(other){other.swap=false;other.side=p.side;p.side=side}
+      else if(countSide(side)<sideSize)p.side=side;
+      else p.swap=true;
+    }
+    sync();
   }
   function lineup(roster,viewer){
     return {viewer,rats:roster.map(p=>p.rat),paints:roster.map(p=>p.paint),kits:roster.map(p=>p.kit)};
@@ -43,7 +73,7 @@
     return url.href;
   }
   function ready(){
-    return phase==='room'&&players.length+bots>=2&&players.every(p=>p.ready);
+    return phase==='room'&&players.length+bots>=2&&players.every(p=>p.ready&&!p.swap);
   }
   function paint(){
     const view=phase==='playing'||phase==='results'?'closed':phase;
@@ -60,7 +90,7 @@
       requested=null;
     }
     window.partyRender({view,name,code,link:code?link():'',host,self,error,status,
-      maps,rules,map,rule,bots,players:roster,rounds,canStart:!requested&&ready()});
+      maps,rules,map,rule,bots,sideSize,teamMode:rule===TEAM,players:roster,rounds,canStart:!requested&&ready()});
   }
   function write(c,msg,skipSlow=false){
     if(!c?.open || (skipSlow && (c.bufferSize>0||c.dataChannel?.bufferedAmount>32768)))return;
@@ -71,7 +101,11 @@
   }
   function sync(){
     if(phase!=='room')return;
-    bots=Math.min(bots,8-players.length);
+    if(rule===TEAM){
+      sideSize=Math.max(sideSize,countSide(0),countSide(1));
+      bots=2*sideSize-players.length;
+      for(const p of players)if(countSide(1-p.side)<sideSize)p.swap=false;
+    }else bots=Math.min(bots,8-players.length);
     broadcast('R'+JSON.stringify({map,rule,bots,rounds,players}));
     paint();
   }
@@ -103,7 +137,9 @@
     phase='playing';world='';
     // A very quick rematch can arrive before Unity consumes the exit event.
     pending=pending.filter(m=>m==='H');
-    pending.push('S'+JSON.stringify({map,rule,bots,...lineup(players,index),names:players.map(p=>p.name)}));
+    const packet={map,rule,bots,...lineup(players,index),names:players.map(p=>p.name)};
+    if(rule===TEAM)packet.teams=pilotTeams();
+    pending.push('S'+JSON.stringify(packet));
     paint();
   }
   function receiveHost(c,msg){
@@ -116,9 +152,15 @@
       const roster=r.players.map((p,i)=>{
         const style=styleOf(p);
         if(!style||!number(p.revision,2147483647)||!valid(p.id)||!number(p.score,1000000)||!number(p.wins,r.rounds))throw Error();
+        if(r.rule===TEAM&&(!number(p.side,1)||typeof p.swap!=='boolean'))throw Error();
         return {id:p.id,name:safeName(p.name),host:i===0,score:p.score,wins:p.wins,
-          ready:!!p.ready,revision:p.revision,...style};
+          side:p.side,swap:p.swap,ready:!!p.ready,revision:p.revision,...style};
       });
+      if(r.rule===TEAM){
+        const size=(r.bots+roster.length)/2;
+        if(!number(size,4)||size<2||countSide(0,roster)>size||countSide(1,roster)>size)throw Error();
+        sideSize=size;
+      }
       const me=roster.findIndex(p=>p.id===self);
       if(me<1||roster[0].id!==code||new Set(roster.map(p=>p.id)).size!==roster.length)throw Error();
       if(requested&&roster[me].revision>=requested.revision)requested=null;
@@ -147,8 +189,13 @@
       if(typeof join.name!=='string'||(join.style!==null&&!styleOf(join.style)))return reject(c,'Invalid pilot.');
       let nick=safeName(join.name);
       if(players.some(p=>p.name===nick))nick=nick.slice(0,10)+' #'+(players.length+1);
-      players.push(pilot(c.slot,nick,players.length,styleOf(join.style)));
+      const seat=pilot(c.slot,nick,players.length,styleOf(join.style));
+      if(rule===TEAM)seat.side=smaller();
+      players.push(seat);
       sync();return;
+    }
+    if(kind==='T'&&phase==='room'&&(data==='0'||data==='1')){
+      chooseSide(players[i],Number(data));return;
     }
     if(kind==='C'&&phase==='room'){
       const update=JSON.parse(data);
@@ -158,7 +205,7 @@
       Object.assign(p,style,{revision:update.revision});
       sync();return;
     }
-    if(kind==='Y'&&phase==='room'&&players[i].ready!==(data==='1')){
+    if(kind==='Y'&&phase==='room'&&!players[i].swap&&players[i].ready!==(data==='1')){
       players[i].ready=data==='1';sync();
     }
     if(kind==='I'&&phase==='playing'&&pending.length<192&&/^[A-Za-z0-9+/=]{1,96}$/.test(data))
@@ -235,7 +282,7 @@
         status='';
         if(phase!=='waiting'){if(phase==='room')paint();return}
         if(host){
-          clearTimeout(timer);phase='room';bots=2;
+          clearTimeout(timer);phase='room';bots=soloBots=sideSize=2;
           players=[pilot(self,name,0,savedStyle)];sync();
         }else wire(p.connect(namespace+code,{serialization:'json',reliable:true}));
       });
@@ -249,6 +296,11 @@
       return;
     }
     if(phase!=='room')return;
+    if(action==='side'&&rule===TEAM&&number(value,1)){
+      if(host)chooseSide(players[0],value);
+      else write(wires.get(code),'T'+value);
+      return;
+    }
     if(action==='style'){
       const style=styleOf(value);
       const me=players.find(p=>p.id===self);
@@ -270,8 +322,18 @@
     if(action==='kick'&&wires.has(value)){reject(wires.get(value),'The host removed you from the room.');return}
     if(action==='start'&&ready()){broadcast('S');begin(0);return}
     if(action==='map'&&number(value,3))map=value;
-    else if(action==='rule'&&number(value,rules.length-1))rule=value;
-    else if(action==='bots'&&number(value,8-players.length))bots=value;
+    else if(action==='rule'&&number(value,rules.length-1)&&value!==rule){
+      if(rule===TEAM)bots=soloBots;
+      if(value===TEAM){
+        soloBots=bots;
+        sideSize=Math.max(2,Math.ceil((players.length+bots)/2));
+        players.forEach((p,i)=>{p.side=i%2});
+      }
+      if(rule===TEAM||value===TEAM)players.forEach(p=>{p.swap=false;p.ready=p.host});
+      rule=value;
+    }
+    else if(action==='sideSize'&&rule===TEAM&&number(value,4)&&value>=Math.max(2,countSide(0),countSide(1)))sideSize=value;
+    else if(action==='bots'&&rule!==TEAM&&number(value,8-players.length))bots=value;
     else return;
     sync();
   };
@@ -296,7 +358,11 @@
         // The final snapshot bypasses back pressure and precedes the horn.
         if(result.final)broadcast(result.final);
         broadcast('E');phase='results';rounds++;
-        players.forEach((p,i)=>{p.score=result.scores[i];if(i===result.winner)p.wins++;p.ready=p.host});
+        players.forEach((p,i)=>{
+          p.score=result.scores[i];
+          if((rule===TEAM?p.side:i)===result.winner)p.wins++;
+          p.ready=p.host;
+        });
         timer=setTimeout(()=>{
           players=players.filter(p=>p.host||wires.has(p.id));
           phase='room';pending=['H'];sync();
