@@ -3,16 +3,17 @@
 (() => {
   'use strict';
   const maps=['Sunstroke Cay','Tub Trouble','Neon Narrows','Cinder Cove'];
-  const rules=['Broadside','Crown Chase','Port Royale'];
+  const rules=['Broadside','Crown Chase','Port Royale','Pie Run'];
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>alphabet[x%32]).join('');
   const safeName=x=>String(x||'').replace(/[<>\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14)||'Skipper';
   const valid=x=>typeof x==='string'&&/^[A-Z0-9]{8}$/.test(x);
   const number=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
-  const invite=new URL(location.href).searchParams.get('room')?.toUpperCase();
+  const params=new URL(location.href).searchParams;
+  const invite=params.get('room')?.toUpperCase();
   const namespace='pierat-broadside-2-';
   let name='', code=valid(invite)?invite:'', self, host=false;
-  let peer, generation=0, timer, phase='closed', map=0, rule=0, bots=2, rounds=0;
+  let peer, generation=0, timer, phase='closed', map=0, rule=params.get('mode')==='pie-run'?3:0, bots=2, rounds=0;
   let players=[], pending=[], world='', error='', status='', library;
   let preview='', lastPreview='', savedStyle=null, requested=null, sequence=0;
   const wires=new Map();
@@ -111,7 +112,7 @@
     if(kind==='R'&&phase!=='playing'){
       const r=JSON.parse(data);
       if(!Array.isArray(r.players)||!r.players.length||r.players.length>8||
-         !number(r.map,3)||!number(r.rule,2)||!number(r.bots,8-r.players.length)||!number(r.rounds,100000))throw Error();
+         !number(r.map,3)||!number(r.rule,rules.length-1)||!number(r.bots,8-r.players.length)||!number(r.rounds,100000))throw Error();
       const roster=r.players.map((p,i)=>{
         const style=styleOf(p);
         if(!style||!number(p.revision,2147483647)||!valid(p.id)||!number(p.score,1000000)||!number(p.wins,r.rounds))throw Error();
@@ -269,7 +270,7 @@
     if(action==='kick'&&wires.has(value)){reject(wires.get(value),'The host removed you from the room.');return}
     if(action==='start'&&ready()){broadcast('S');begin(0);return}
     if(action==='map'&&number(value,3))map=value;
-    else if(action==='rule'&&number(value,2))rule=value;
+    else if(action==='rule'&&number(value,rules.length-1))rule=value;
     else if(action==='bots'&&number(value,8-players.length))bots=value;
     else return;
     sync();

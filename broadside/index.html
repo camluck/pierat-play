@@ -49,7 +49,7 @@
           <button type="button" id="party-leave"><svg class="icon" aria-hidden="true"><use href="#pr-x"/></svg><span>Back</span></button>
         </div>
         <div class="party-home" id="party-home" hidden>
-          <p class="facts">2–8 pilots &nbsp; / &nbsp; 4 arenas &nbsp; / &nbsp; 3 modes</p>
+          <p class="facts">2–8 pilots &nbsp; / &nbsp; 4 arenas &nbsp; / &nbsp; 4 modes</p>
           <form id="party-form" novalidate autocomplete="off">
             <label><span class="party-label">Pilot name</span>
               <input id="party-name" placeholder="Your name" aria-describedby="party-alert" maxlength="14" required spellcheck="false" autocapitalize="words">
@@ -179,7 +179,8 @@
   const goals = [
     'Damage rivals, sink boats and race through gold rings to score.',
     'First hit wins the crown. Hold it for +10 per second. Hit the holder to steal it.',
-    'Sail through tunnel flags to claim them. Each flag earns 5 points per second.'
+    'Sail through tunnel flags to claim them. Each flag earns 5 points per second.',
+    'Collect pies and enter the fish’s gold ring. Score 10 each or 40 for three.'
   ];
   const boats = ['#ffc419','#4acbff','#4feb91','#ff6b39','#fa63b1','#bf97ff','#fb3846','#ffe990'];
   let state = {view:'closed'}, notice='', copyTimer, previousList='', lastMap=-1;
@@ -484,8 +485,8 @@
   };
 })();
 </script>
-<script src="party.js?v=2"></script>
-<script src="Build/365c2e8e5c0a907168526ec1018fa003.loader.js"></script>
+<script src="party.js?v=3"></script>
+<script src="Build/998d4f40acac5f823e21d2f963160118.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -532,9 +533,9 @@
     }
     const game = await createUnityInstance(canvas,{
       arguments: [],
-      dataUrl: "Build/ecf54a57f1c5e822d9055f75513a70a6.data.unityweb",
+      dataUrl: "Build/fd71800061d565e88459a30ad530589b.data.unityweb",
       frameworkUrl: "Build/b85a8bc43b3c259df1a06bf3b0bfe068.framework.js.unityweb",
-      codeUrl: "Build/3222559c62084776e9b176592aa90430.wasm.unityweb",
+      codeUrl: "Build/94a84d57ce32581d75bdbc59110eb171.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Pie-Rat Broadside",
