@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rivet Rats</title>
+<link rel="icon" href="rat.png">
+<style>
+@font-face{font-family:Rivet;src:url(Barlow.ttf)}@font-face{font-family:Inter;src:url(Inter.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#060a10;color:#fff3d8;font:14px Inter,Arial,sans-serif;display:grid;place-items:center;height:100dvh;overflow:hidden}
+#stage{width:min(100vw,calc(177.77778dvh - 73px));position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 41px}
+canvas{width:100%;min-width:0;min-height:0;aspect-ratio:16/9;display:block;outline:none;height:auto;background:#101824}
+#stage:fullscreen{display:grid;width:100vw;height:100dvh;background:#03070d;place-items:center;grid-template-rows:100%}
+#stage:fullscreen canvas{width:min(100vw,177.77778dvh)}
+#stage:fullscreen footer,[hidden]{display:none!important}
+footer{display:flex;align-items:center;color:#b3c5d6;padding:0 17px;gap:22px;background:#101622;font-size:clamp(10px,1vw,14px)}
+b{color:#fff3d8}footer strong{font:20px Rivet;color:#ff7431;text-transform:uppercase;margin-right:auto}
+#loader{position:absolute;inset:0 0 41px;display:grid;align-content:center;justify-items:center;background:repeating-linear-gradient(125deg,transparent 0 20px,#33416312 21px 24px),radial-gradient(ellipse at 54% 90%,#233444,#0a111c 80%)}
+h1{font:clamp(46px,10vw,152px)/1 Rivet;margin:0 0 1rem;transform:rotate(-4deg);text-shadow:0 5px #080d18}
+h1 span{color:#ff6328}progress{height:9px;width:36%;accent-color:#ffb935;margin:1.4em 0}
+button{background:transparent;font:inherit;border:0;color:#f4ecd8;padding:.5em;cursor:pointer}button:hover,button:focus-visible{color:#37f2c6}
+@media(max-width:840px){footer span{display:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Rivet Rats">
+<canvas id="unity-canvas" width="1440" height="810" tabindex="0" aria-label="Rivet Rats. Use arrows to change your build. Enter to fight."></canvas>
+<div id="loader"><h1>RIVET <span>RATS</span></h1><progress value="0" max="100" aria-label="Loading game"></progress><div role="status" id="status">Loading game</div><button id="retry" hidden onclick="location.reload()">Try again</button></div>
+<footer><strong>Rivet Rats</strong><span><b>WASD</b> Drive</span><span><b>Space</b> Attack</span><span><b>Shift</b> Utility</span><span><b>P</b> Pause</span><span><b>M</b> Sound</span><span><b>T</b> Music</span><button id="full" disabled>Fullscreen</button></footer>
+</main>
+<script src="Build/1025563177fbc7cf5a26a85d15267f4f.loader.js"></script>
+<script>
+  const canvas = document.getElementById('unity-canvas');
+  const stage = document.getElementById('stage');
+  const full = document.getElementById('full');
+  const loader = document.getElementById('loader');
+  const meter = loader.querySelector('progress');
+  const label = document.getElementById('status');
+  const retry = document.getElementById('retry');
+  const focusGame = () => {
+    canvas.focus({preventScroll:true});
+  };
+  function pixelRatio() {
+    return Math.min(window.devicePixelRatio || 1,
+      Math.sqrt(1440000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+  }
+  function fail(message) {
+    loader.hidden = false;
+    full.disabled = true;
+    label.textContent = message;
+    meter.hidden = true;
+    retry.hidden = false;
+  }
+  function progress(fraction) {
+    if (!retry.hidden) return;
+    meter.value = Math.floor(fraction * 100);
+    label.textContent = meter.value < 100 ? 'Loading game · ' + meter.value + '%' : 'Starting game';
+  }
+  canvas.addEventListener('pointerdown',focusGame);
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
+  canvas.addEventListener('webglcontextlost',()=>fail('Graphics connection lost. Reload to start again.'));
+  full.hidden = !document.fullscreenEnabled;
+  full.onclick = async () => {
+    try { await stage.requestFullscreen(); }
+    catch { full.hidden = true; }
+    focusGame();
+  };
+  document.addEventListener('fullscreenchange',focusGame);
+
+  async function launch() {
+    if (typeof createUnityInstance !== 'function') {
+      fail('The player could not download. Check your connection and reload.');
+      return;
+    }
+    const game = await createUnityInstance(canvas,{
+      arguments: [],
+      autoSyncPersistentDataPath: true,
+      dataUrl: "Build/a3e5d6781229acdf63029b292a7ed40e.data.unityweb",
+      frameworkUrl: "Build/615674fc874ec0b62a3abbb65360b859.framework.js.unityweb",
+      codeUrl: "Build/40f3261d5cd182c8527ff6d0099eba09.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Saltwater Arcade",
+      productName: "Rivet Rats",
+      productVersion: "0.8.0",
+      devicePixelRatio: pixelRatio(),
+      showBanner(message,type) {
+        if(type==='error') {
+          console.error(message);
+          fail('Player error. Try reloading in a browser with WebGL 2 enabled.');
+        } else console.warn(message);
+      }
+    },progress);
+    if (!retry.hidden) return;
+    new ResizeObserver(()=>{game.Module.devicePixelRatio=pixelRatio()}).observe(canvas);
+    loader.hidden = true;
+    full.disabled = false;
+    focusGame();
+  }
+  launch().catch(error=>{
+    console.error(error);
+    fail('Could not start the game. Check your connection and enable WebGL 2 for this browser.');
+  });
+</script>
+</body>
+</html>
