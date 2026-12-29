@@ -33,18 +33,23 @@
     a { color:var(--lime); margin-top:12px }
     footer,button,.keys,.keys span { display:flex; align-items:center }
     footer { height:var(--bar); padding-left:14px; justify-content:space-between; background:#091724; color:#bdd0df }
-    .keys { gap:clamp(10px,2vw,30px) }
+    .keys { gap:clamp(9px,1.55vw,26px); white-space:nowrap }
     .keys span { gap:6px }
+    .keys.classic .battle,.keys:not(.classic) .delivery { display:none }
     kbd { font:700 11px system-ui,sans-serif; padding:1px 5px 2px; border:1px solid #394d5d;
           border-radius:4px; color:#f3f7fb; white-space:nowrap }
     button { gap:8px; font:inherit; background:none; color:white; padding:0 14px; height:100%; border:none; cursor:pointer }
     button:hover,button:focus-visible { color:var(--lime) }
     button:disabled { opacity:.5; cursor:wait }
     .mobile { display:none }
-    @media(max-width:945px) { .keys .extra { display:none } }
+    @media(max-aspect-ratio:3/2) { .keys .extra { display:none } }
+    @media(max-width:1080px) { .keys .extra { display:none } }
+    @media(max-width:770px) { .keys .movement { display:none } }
     @media(max-width:600px),(hover:none) and (pointer:coarse) {
       .keys { display:none } .mobile { display:block } footer { font-size:12px }
     }
+    @media(max-height:490px) { .keys .extra,.keys .movement { display:none } }
+    @media(max-height:380px) { .keys { display:none } }
     @media(max-width:360px) { button span { display:none } }
   </style>
 </head>
@@ -62,10 +67,14 @@
     </div>
   </section>
   <footer>
-    <div class="keys">
-      <span><kbd>W A S D</kbd>Drive</span><span><kbd>Shift</kbd>Boost</span>
-      <span><kbd>Space</kbd>Jump</span><span class="extra"><kbd>E</kbd>Slide</span>
-      <span><kbd>F</kbd>Fire</span><span class="extra"><kbd>Q</kbd>Swap</span><span><kbd>R</kbd>Pie</span>
+    <div class="keys" id="bindings">
+      <span><kbd>W A S D</kbd>Drive</span>
+      <span class="battle"><kbd>Left click</kbd>Shoot</span><span class="battle"><kbd>Right click</kbd>Pie</span>
+      <span class="battle"><kbd>F</kbd>Gadget</span>
+      <span class="delivery"><kbd>Left click / F</kbd>Fire</span><span class="delivery"><kbd>Right click</kbd>Throttle</span>
+      <span><kbd>Q / Wheel</kbd>Swap</span>
+      <span class="movement"><kbd>Shift</kbd>Boost</span><span class="movement"><kbd>Space</kbd>Jump</span>
+      <span class="extra"><kbd>E</kbd>Slide</span>
       <span class="extra"><kbd>P</kbd>Pause</span><span class="extra"><kbd>T</kbd>Next track</span>
     </div>
     <span class="mobile">Play with a keyboard or gamepad</span>
@@ -76,7 +85,7 @@
     </button>
   </footer>
 </main>
-<script src="Build/365eb63ea92ae7839eafd594d7fc0069.loader.js"></script>
+<script src="Build/e4f4771d2c064f3ac429b4e48fbc4173.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -121,9 +130,9 @@
     }
     const game = await createUnityInstance(canvas,{
       arguments: [],
-      dataUrl: "Build/b3234ecb41018bf9d5f490068d6155af.data.unityweb",
-      frameworkUrl: "Build/2e78eee2f6b96c9a5b326728b0de6b15.framework.js.unityweb",
-      codeUrl: "Build/9db2b0475d846dfad992faba0ed43687.wasm.unityweb",
+      dataUrl: "Build/74d9f326f099cdb5eb0c68a99fac32ea.data.unityweb",
+      frameworkUrl: "Build/841f66e612848ef2b381845f4f3fc91a.framework.js.unityweb",
+      codeUrl: "Build/6b6e6fce3954ed9957e9da826e1633cc.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Pie-Rat Broadside",
