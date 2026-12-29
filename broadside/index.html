@@ -56,6 +56,129 @@
     @container (max-width:670px) { .keys { display:none } .mobile { display:block } }
     @media(max-width:360px) { button span { display:none } }
   </style>
+  <style>
+    /* The party sits inside the same fullscreen stage as the Unity player. */
+    #party {
+      position:absolute; inset:0; z-index:5; isolation:isolate; overflow:auto;
+      background:radial-gradient(ellipse at 72% -28%,#1c5771 0%,transparent 58%),
+        repeating-linear-gradient(119deg,#122f4800 0 25px,#67c1ce06 25px 26px),#071627;
+      color:#fff; --quiet:#a8c6d6; --mint:#64ebe3; --edge:#9fd7f32b; --ink:#071627;
+      cursor:default; container:party / inline-size; overscroll-behavior:contain;
+    }
+    #party :is(h2,h3,p,ol) { margin:0; padding:0 }
+    #party button,#party input { font:inherit; color:inherit; border:0; padding:0; min-width:0; height:auto }
+    #party input { width:100%; background:#051425; border:1px solid #638397; border-radius:5px; padding:.85em 1em; font-weight:650; font-size:1.13em }
+    #party input::placeholder { color:#85a2b7; font-weight:500 }
+    #party button { justify-content:center; flex-shrink:0; font-weight:750; gap:.55em; line-height:1.1; min-height:2.6em; border-radius:.28em; transition:background .14s,color .14s }
+    #party button:not(:disabled):hover { background:#24516c; color:white }
+    #party button:disabled { cursor:default; opacity:.42 }
+    #party :is(button,input):focus-visible { outline:.16em solid var(--mint); outline-offset:2px }
+    #party .primary { background:var(--lime); color:var(--ink); padding:.65em 1.35em; font-size:1.22em; font-weight:950; text-transform:uppercase; font-style:italic; letter-spacing:-.02em }
+    #party .primary:not(:disabled):hover { background:#f1ff9d; color:var(--ink) }
+    #party .outline { background:#16354d; box-shadow:inset 0 0 0 1px #99dfff35; padding:0 1.1em }
+    #party .icon { width:1.34em; height:1.34em; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2 }
+    #party .heavy { font-family:"Avenir Next Condensed","Arial Narrow","Arial Black",system-ui,sans-serif; font-weight:950; font-style:italic; line-height:.98; text-transform:uppercase; letter-spacing:-.045em }
+    #party .party-wrap { width:min(100%,1640px); min-height:100%; margin:auto; font-size:clamp(12px,1.2cqw,19px); padding:1.28em 2.25em 1.5em; display:flex; flex-direction:column; gap:1.15em }
+    .party-row { display:flex; align-items:center; gap:.75em }
+    .party-header { border-bottom:1px solid var(--edge); padding-bottom:1.05em }
+    .party-header img { width:3.3em; transform:rotate(-8deg) }
+    .party-header h2 { font-size:1.94em }
+    .party-header small,.party-label { display:block; color:var(--mint); font-weight:850; text-transform:uppercase; letter-spacing:.13em; font-size:.8em }
+    .party-header small { margin-bottom:.32em }
+    #party .party-header button { margin-left:auto; padding:0 .8em; color:var(--quiet) }
+    .party-home { margin:auto 0; display:grid; grid-template-columns:1.25fr 1fr; align-items:center; gap:4em; padding:0 2.35em 0 .5em }
+    .party-hero { position:relative; padding:1em 0 }
+    .party-hero .splash { width:100%; aspect-ratio:2.08; transform:skew(-7deg) rotate(-2deg); overflow:hidden; border-radius:.35em; border-bottom:.38em solid var(--mint); box-shadow:0 .65em 0 #0a3951 }
+    .party-hero .splash svg { display:block }
+    .party-hero img { position:absolute; width:45%; top:-1em; left:26%; transform:rotate(-12deg); filter:drop-shadow(0 .5em 0 #04112272) }
+    #party .party-hero h3 { position:relative; margin:-.8em 0 0 .25em; font-size:clamp(36px,5.25cqw,88px); text-shadow:0 .08em #051426; transform:rotate(-2deg) }
+    .party-hero h3 span { color:var(--lime) }
+    #party .party-hero p { padding:1.45em 0 0 1em; font-weight:650; color:var(--quiet) }
+    .party-home form,.party-controls,.party-room { display:grid; gap:1em; min-width:0 }
+    .party-home label { display:grid; gap:.46em }
+    .party-home form { align-content:center }
+    .party-join { display:grid; grid-template-columns:1fr auto; gap:.75em }
+    #party-code { text-transform:uppercase; letter-spacing:.16em; font-variant-numeric:tabular-nums }
+    #party .party-join button { min-height:0 }
+    .party-note { color:var(--quiet); font-size:.94em; line-height:1.5; overflow-wrap:anywhere }
+    .party-alert { color:#ffd088; line-height:1.4; font-weight:700; overflow-wrap:anywhere }
+    .party-wait { margin:auto; text-align:center }
+    .party-wait img { width:6em }
+    .party-wait h3 { font-size:2em; margin-top:.5em!important }
+    .party-wait progress { margin-top:1em }
+    .party-room { flex:1; grid-template-columns:1fr 1.05fr; gap:2em }
+    .party-roster { display:flex; flex-direction:column; min-width:0; gap:.65em }
+    .party-invite { justify-content:space-between; background:#102e44; padding:.75em 1em; border-radius:.35em; border-left:.25em solid var(--mint) }
+    #party .party-invite button:first-child { min-height:0; text-align:left; flex-direction:column; align-items:flex-start; padding:.12em; gap:.2em }
+    .party-code { font:850 1.5em/1.1 ui-monospace,Consolas,monospace; letter-spacing:.13em; gap:.45em }
+    .party-code .icon { color:var(--quiet); font-size:.62em }
+    #party .party-invite .outline { color:var(--mint); min-height:3.15em }
+    #party-fallback { display:flex; gap:.5em; align-items:center }
+    #party-fallback input { padding:.45em; font-size:.9em }
+    .party-columns { display:grid; grid-template-columns:minmax(0,1fr) 4em 3.2em 6.25em 2em; align-items:center; gap:.4em; text-align:center; font-variant-numeric:tabular-nums }
+    .party-columns>:first-child { text-align:left }
+    .party-columns>small { font-size:.78em; font-weight:700; color:var(--quiet) }
+    #party-pilots { display:flex; flex-direction:column; gap:.28em; list-style:none }
+    #party-pilots li { padding:.18em 0; background:#8ebdd011; border-radius:.26em; min-height:2.45em }
+    #party-pilots .self { background:#20647b5e; box-shadow:inset 3px 0 var(--mint) }
+    .party-pilot { padding-left:.82em; min-width:0; font-weight:760; font-size:1.02em; gap:.52em }
+    .party-pilot b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+    .party-pilot small { color:var(--mint); font-size:.76em }
+    .party-pilot i { display:grid; place-items:center; flex-shrink:0; width:1.8em; height:1.8em; background:var(--boat); border-radius:.23em; color:#051426; transform:skew(-7deg); font-size:.96em; font-weight:900 }
+    .party-state { color:var(--quiet); font-size:.86em; font-weight:720 }
+    .party-state.ready { color:var(--lime) }
+    .party-state.host { color:#ffd269 }
+    #party .kick { min-height:2em; width:2em; color:var(--quiet) }
+    #party .kick:hover { background:#85323c; color:white }
+    #party .kick .icon { width:1.08em }
+    #party-roster-info { margin-top:auto }
+    .party-controls { grid-template-rows:minmax(14em,1fr) auto auto; gap:.7em }
+    .party-arena { position:relative; overflow:hidden; border-radius:.38em; background:#153b4d }
+    .party-arena #party-art,.party-arena:after { width:100%; height:100%; position:absolute; inset:0 }
+    .party-arena:after { content:""; pointer-events:none; background:linear-gradient(180deg,#03122777,transparent 30%,transparent 50%,#061124e6) }
+    .party-arena .party-label,.party-arena h3 { position:absolute; left:1.25em; top:1em; z-index:1; color:white }
+    .party-arena h3 { top:auto; bottom:.48em; left:.48em; text-shadow:0 .08em #061423; font-size:2.23em }
+    #party-art svg { display:block }
+    .party-step { justify-content:space-between; gap:.55em }
+    .party-arena .party-step { position:absolute; inset:0 .7em; z-index:2 }
+    #party .step { min-height:2.45em; width:2.45em; background:#061423cc; border:1px solid #b9e3ff4f; color:white }
+    .party-mode,.party-bots { background:#112e44; border-radius:.34em; padding:.8em 1em }
+    .party-mode h3 { font-size:1.62em; margin-top:.15em!important }
+    .party-mode p { margin-top:.45em!important }
+    .party-step b { font-size:1.26em; width:1.15em; text-align:center }
+    .party-bots>span:first-child { margin-right:auto }
+    .party-bots strong { font-weight:800 }
+    .party-bottom { justify-content:space-between; border-top:1px solid var(--edge); padding-top:1em }
+    #party-go { min-width:13em }
+    .party-status { font-weight:720; overflow-wrap:anywhere }
+    @container party (max-width:1000px) {
+      #party .party-wrap { padding:.9em 1.4em; gap:.85em }
+      .party-room { gap:1.3em }
+      .party-home { gap:2.6em; padding:0 1em }
+      .party-roster { gap:.55em }
+      .party-header { padding-bottom:.68em }
+      .party-columns { grid-template-columns:minmax(0,1fr) 3.5em 2.8em 5.4em 2em }
+    }
+    @container party (max-width:815px) {
+      .party-room,.party-home { grid-template-columns:1fr; padding:0; max-width:520px; margin:auto; width:100%; gap:1.1em }
+      .party-home .party-hero { display:none }
+      .party-controls { grid-template-rows:12em auto auto }
+      .party-bottom { position:sticky; bottom:0; background:#071627; padding:.65em 0; gap:.4em }
+      #party-go { min-width:0; padding:.75em 1em }
+      #party .party-wrap { padding:.85em }
+      .party-header small { font-size:.72em }
+      .party-header h2 { font-size:1.65em }
+      .party-header img { width:2.45em }
+      #party .party-header button { padding:.1em }
+      .party-columns { grid-template-columns:minmax(0,1fr) 2.4em 2.25em 4.5em 2em }
+      .party-pilot { padding-left:.5em; gap:.35em }
+      #party .party-invite .outline { padding:0 .5em }
+      .party-invite { padding:.65em }
+      .party-code { font-size:1.28em }
+    }
+    @media(max-width:815px),(max-height:470px) { main:has(#party:not([hidden])) { container-type:normal } #party { position:fixed; inset:0 } }
+    @media(prefers-reduced-motion:reduce) { #party button { transition:none } }
+  </style>
 </head>
 <body>
 <main>
@@ -68,6 +191,93 @@
       <div id="status" role="status">Loading game</div>
       <a id="retry" href="" hidden>Try again</a>
       <noscript>Enable JavaScript to play.</noscript>
+    </div>
+    <div id="party" role="dialog" aria-labelledby="party-title" aria-modal="true" hidden>
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <symbol id="pr-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+        <symbol id="pr-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+        <symbol id="pr-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+        <symbol id="pr-link" viewBox="0 0 24 24"><path d="M10 8l3-3a4.5 4.5 0 0 1 6 6l-3 3M14 16l-3 3a4.5 4.5 0 0 1-6-6l3-3M8 16l8-8"/></symbol>
+        <symbol id="pr-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+      </svg>
+      <div class="party-wrap">
+        <div class="party-row party-header">
+          <img alt="" src="rat.png">
+          <div><small>Pie-Rat &nbsp; / &nbsp; Broadside</small><h2 id="party-title" class="heavy">Play online</h2></div>
+          <button type="button" id="party-leave"><svg class="icon" aria-hidden="true"><use href="#pr-x"/></svg><span>Back</span></button>
+        </div>
+        <div class="party-home" id="party-home" hidden>
+          <div class="party-hero">
+            <div class="splash"></div>
+            <img src="rat.png" alt="">
+            <h3 class="heavy">Bring your<br><span>crew.</span></h3>
+            <p>4 arenas &nbsp; / &nbsp; 3 modes &nbsp; / &nbsp; Up to 8 pilots</p>
+          </div>
+          <form id="party-form" autocomplete="off">
+            <label><span class="party-label">Pilot name</span>
+              <input id="party-name" placeholder="Your name" maxlength="14" required spellcheck="false" autocapitalize="words">
+            </label>
+            <button type="button" id="party-create" class="primary">Create room <svg class="icon" aria-hidden="true"><use href="#pr-right"/></svg></button>
+            <label for="party-code" class="party-label">Or join with a room code</label>
+            <div class="party-join">
+              <input id="party-code" placeholder="8 characters" maxlength="8" spellcheck="false" autocapitalize="characters">
+              <button type="submit" id="party-join" class="outline">Join room</button>
+            </div>
+            <p class="party-note">Private rooms use a direct connection to the host. Only share your invite with people you trust.</p>
+          </form>
+        </div>
+        <div class="party-wait" id="party-wait" hidden>
+          <img src="rat.png" alt="">
+          <h3 id="party-wait-title" class="heavy" role="status">Connecting</h3>
+          <progress aria-label="Connecting"></progress>
+        </div>
+        <div class="party-room" id="party-room" hidden>
+          <section class="party-roster" aria-label="Room members">
+            <div class="party-invite party-row">
+              <button type="button" id="party-copy-code" title="Copy room code">
+                <span class="party-label">Room code</span>
+                <span class="party-row party-code"><span></span><svg class="icon" aria-hidden="true"><use href="#pr-copy"/></svg></span>
+              </button>
+              <button type="button" class="outline" id="party-copy-link"><svg class="icon" aria-hidden="true"><use href="#pr-link"/></svg><span>Copy invite link</span></button>
+            </div>
+            <div id="party-fallback" hidden>
+              <input aria-label="Select and copy your invite" readonly><button type="button" class="outline">Done</button>
+            </div>
+            <div class="party-columns">
+              <span id="party-count" class="party-label">Pilots</span><small>Last</small><small>Wins</small><small>Status</small>
+            </div>
+            <ol id="party-pilots"></ol>
+            <p class="party-note" id="party-roster-info"></p>
+          </section>
+          <section class="party-controls" aria-label="Match settings">
+            <div class="party-arena">
+              <div id="party-art"></div>
+              <span class="party-label" id="party-arena-count">Arena</span>
+              <h3 class="heavy" id="party-map"></h3>
+              <div class="party-step party-row" data-setting="map"></div>
+            </div>
+            <div class="party-mode">
+              <div class="party-row" style="justify-content:space-between">
+                <div>
+                  <span class="party-label">Mode &nbsp; / &nbsp; 90 sec</span>
+                  <h3 id="party-rule" class="heavy"></h3>
+                </div>
+                <div class="party-step party-row" data-setting="rule"></div>
+              </div>
+              <p id="party-goal" class="party-note"></p>
+            </div>
+            <div class="party-bots party-row">
+              <span><strong>Bot rivals</strong></span>
+              <div class="party-step party-row" data-setting="bots"><b id="party-bots"></b></div>
+            </div>
+          </section>
+        </div>
+        <p class="party-alert" id="party-alert" role="alert" hidden></p>
+        <div class="party-row party-bottom" id="party-bottom" hidden>
+          <div role="status" class="party-status" id="party-status"></div>
+          <button type="button" class="primary" id="party-go"></button>
+        </div>
+      </div>
     </div>
   </section>
   <footer>
@@ -90,7 +300,291 @@
     </button>
   </footer>
 </main>
-<script src="Build/3f31583e02d254b284e954f7039fb0ce.loader.js"></script>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById('party-' + id);
+  const root = document.getElementById('party');
+  const get = selector => root.querySelector(selector);
+  const pilot = byId('name'), code = byId('code'), alertBox = byId('alert');
+  const goals = [
+    'Damage rivals, sink boats and race through gold rings to score.',
+    'Land the first hit to take the crown. Keep it for 10 points a second. Hit the holder to steal it.',
+    'Claim tunnel flags by sailing through them. Every flag you hold earns 5 points a second.'
+  ];
+  const boats = ['#ffc419','#4ccbff','#4feb91','#ff6b39','#fa69aa','#bf97ff','#ff3846','#e9d090'];
+  let state = {view:'closed'}, notice='', copyTimer, previousList='', lastMap=-1;
+  const send = (...args) => window.partyAction(...args);
+  const island = byId('art');
+  const icon = kind => '<svg class="icon" aria-hidden="true"><use href="#pr-'+kind+'"/></svg>';
+
+  function message(text) {
+    alertBox.textContent=text || '';
+    alertBox.hidden=!text;
+  }
+  function leave() {
+    if(state.view!=='closed')send('leave');
+  }
+  function highlightJoin() {
+    const invited=/^[A-Z0-9]{8}$/.test(code.value);
+    byId('join').className=invited?'primary':'outline';
+    byId('create').className=invited?'outline':'primary';
+  }
+  byId('leave').onclick=leave;
+  byId('create').onclick=() => {
+    if(!pilot.value.trim())return pilot.focus();
+    send('create', pilot.value.trim());
+  };
+  byId('form').onsubmit=e => {
+    e.preventDefault();
+    if(!pilot.value.trim())return pilot.focus();
+    if(!code.value.trim()&&document.activeElement===pilot)return byId('create').click();
+    if(!/^[A-Z0-9]{8}$/.test(code.value.toUpperCase())){
+      message('Enter the eight characters from your friend’s room code.');
+      return code.focus();
+    }
+    send('join',{name:pilot.value.trim(),code:code.value.toUpperCase()});
+  };
+  // A copied code may contain whitespace or separators. Treat a pasted
+  // invitation as text, never navigate to a user-supplied URL.
+  code.onpaste=e=>{
+    const raw=e.clipboardData?.getData('text')?.trim();
+    if(!raw)return;
+    const match=raw.match(/(?:[?&]room=|^)([A-Z0-9]{8})(?:[^A-Z0-9]|$)/i);
+    const value=match?match[1]:raw.replace(/[\s-]/g,'');
+    if(/^[A-Z0-9]{8}$/i.test(value)){e.preventDefault();code.value=value.toUpperCase();highlightJoin();message('')}
+  };
+  code.oninput=()=>{code.value=code.value.toUpperCase().replace(/[^A-Z0-9]/g,'');highlightJoin();message('')};
+  pilot.oninput=()=>{message('')};
+  byId('go').onclick=()=>{
+    if(state.view!=='room')return;
+    if(state.host){
+      if(state.canStart)send('start');
+    }else{
+      const me=state.players.find(p=>p.id===state.self);
+      if(me)send('ready',!me.ready);
+    }
+  };
+  const fallback=byId('fallback');
+  fallback.querySelector('button').onclick=()=>{fallback.hidden=true;byId('copy-link').focus()};
+  async function copy(kind) {
+    const text=state[kind];
+    if(!text)return;
+    fallback.hidden=true;
+    try {
+      await navigator.clipboard.writeText(text);
+      if(state.view!=='room'||text!==state[kind])return;
+      notice=kind==='link'?'Invite link copied':'Room code copied';
+      updateStatus();
+      clearTimeout(copyTimer);
+      copyTimer=setTimeout(()=>{notice='';if(state.view==='room')updateStatus()},2000);
+    } catch {
+      if(state.view!=='room')return;
+      fallback.hidden=false;
+      const field=fallback.querySelector('input');
+      field.value=text;
+      field.focus();field.select();
+    }
+  }
+  byId('copy-link').onclick=()=>copy('link');
+  byId('copy-code').onclick=()=>copy('code');
+  const selectors=root.querySelectorAll('[data-setting]');
+  for(const row of selectors){
+    const key=row.dataset.setting;
+    for(const step of [-1,1]){
+      const button=document.createElement('button');
+      button.type='button';button.className='step';
+      const action=key==='bots'?(step<0?'Remove bot':'Add bot'):(step<0?'Previous ':'Next ')+(key==='map'?'arena':'mode');
+      button.setAttribute('aria-label',action);
+      button.innerHTML=icon(step<0?'left':'right');
+      button.onclick=()=>{
+        if(!state.host||state.view!=='room')return;
+        const count=key==='bots'?0:state[key+'s'].length;
+        const n=state[key]+step;
+        send(key,count?(n+count)%count:Math.max(0,Math.min(n,8-state.players.length)));
+      };
+      if(step<0)row.prepend(button);else row.append(button);
+    }
+  }
+  function updateStatus(){
+    const count=state.players.length;
+    const waiting=state.players.filter(p=>!p.ready&&!p.host);
+    const me=state.players.find(p=>p.id===state.self);
+    let info=state.status;
+    if(!info){
+      if(state.host){
+        if(count===1)info=state.bots?'Invite friends or start against bots.':'Invite a friend or add a bot to start.';
+        else if(state.canStart)info=state.rounds?'Ready for the next round':'Ready to launch';
+        else if(waiting.length)info='Waiting for '+waiting.length+' pilot'+(waiting.length===1?'':'s')+' to ready up.';
+        else info='Waiting for pilots to connect…';
+      }else if(!me?.ready)info='Ready up when you’re set.';
+      else info=waiting.length?'Waiting for the rest of the crew.':'Waiting for the host to launch.';
+    }
+    byId('status').textContent=notice||info;
+    const go=byId('go');
+    go.disabled=state.host?!state.canStart:!me;
+    go.textContent=state.host?(state.rounds?'Play again':'Start match'):(me?.ready?'Unready':'Ready up');
+  }
+  function drawRoster(players) {
+    const hash=JSON.stringify([state.host,state.self,state.rounds,players]);
+    if(hash===previousList)return;
+    previousList=hash;
+    const list=byId('pilots');
+    const fragment=document.createDocumentFragment();
+    const child=(parent,tag,cls,text)=>{
+      const el=document.createElement(tag);
+      el.className=cls;el.textContent=text;
+      parent.append(el);return el;
+    };
+    const ranking=players.map((p,index)=>({p,index}));
+    if(state.rounds)ranking.sort((a,b)=>b.p.wins-a.p.wins||b.p.score-a.p.score);
+    for(const {p,index} of ranking){
+      const self=p.id===state.self;
+      const row=child(fragment,'li','party-columns'+(self?' self':''),'');
+      const who=child(row,'span','party-pilot party-row','');
+      const boat=child(who,'i','',index+1);
+      boat.style.setProperty('--boat',boats[index%boats.length]);
+      child(who,'b','',p.name).title=p.name;
+      if(self)child(who,'small','','You');
+      child(row,'span','',state.rounds&&Number.isFinite(p.score)?p.score:'—');
+      child(row,'span','',p.wins||0);
+      const badge=p.host?'Host':p.ready?'Ready':'Waiting';
+      child(row,'span','party-state '+badge.toLowerCase(),badge);
+      if(state.host&&!self&&!p.host){
+        const btn=child(row,'button','kick','');
+        btn.type='button';btn.title='Remove '+p.name;
+        btn.setAttribute('aria-label',btn.title);
+        btn.innerHTML=icon('x');
+        btn.onclick=()=>send('kick',p.id);
+      }
+    }
+    list.replaceChildren(fragment);
+  }
+  function room(s) {
+    byId('count').textContent='Pilots  '+s.players.length+' / 8';
+    get('.party-code span').textContent=s.code;
+    byId('copy-code').setAttribute('aria-label','Copy room code '+s.code);
+    byId('copy-link').disabled=!s.link;
+    drawRoster(s.players);
+    byId('roster-info').textContent=s.host?'You’re hosting. Keep this tab active during races.':'The host picks settings. Keep this tab active during races.';
+    if(lastMap!==s.map){
+      island.innerHTML=landscape(s.map);
+      lastMap=s.map;
+    }
+    byId('arena-count').textContent='Arena  0'+(s.map+1)+' / 0'+s.maps.length;
+    byId('map').textContent=s.maps[s.map];
+    byId('rule').textContent=s.rules[s.rule];
+    byId('goal').textContent=goals[s.rule];
+    byId('bots').textContent=s.bots;
+    for(const row of selectors){
+      const bots=row.dataset.setting==='bots';
+      row.firstElementChild.hidden=row.lastElementChild.hidden=!s.host;
+      if(bots){
+        row.firstElementChild.disabled=s.bots<=0;
+        row.lastElementChild.disabled=s.bots>=8-s.players.length;
+      }
+    }
+    updateStatus();
+  }
+  root.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.key==='Escape'&&!e.repeat){e.preventDefault();leave();return;}
+    if(e.key!=='Tab')return;
+    const controls=[...root.querySelectorAll('button:enabled,input')].filter(el=>el.getClientRects().length);
+    if(!controls.length)return;
+    const i=controls.indexOf(document.activeElement),last=controls.length-1;
+    if(i<0||e.shiftKey&&i===0||!e.shiftKey&&i===last){
+      e.preventDefault();controls[e.shiftKey?last:0].focus();
+    }
+  });
+  root.addEventListener('keyup',e=>e.stopPropagation());
+  window.partyRender=s=>{
+    const changed=s.view!==state.view||root.hidden!==(s.view==='closed');
+    state={...s};
+    root.hidden=state.view==='closed';
+    const gameCanvas=document.getElementById('unity-canvas');
+    gameCanvas.inert=!root.hidden;
+    if(root.hidden){
+      if(changed)gameCanvas.focus({preventScroll:true});
+      return;
+    }
+    if(changed){
+      root.scrollTop=0;
+      notice='';fallback.hidden=true;
+      clearTimeout(copyTimer);
+      byId('home').hidden=s.view!=='home';
+      byId('wait').hidden=s.view!=='waiting';
+      byId('room').hidden=byId('bottom').hidden=s.view!=='room';
+      byId('title').textContent=s.view==='room'?'Private room':'Play online';
+      get('#party-leave span').textContent=s.view==='room'?'Leave room':s.view==='waiting'?'Cancel':'Back';
+    }
+    message(s.error);
+    if(s.view==='room')room(s);
+    if(s.view==='waiting')byId('wait-title').textContent=s.status||'Connecting…';
+    if(!changed)return;
+    if(s.view==='home'){
+      pilot.value=s.name||'';
+      code.value=s.code||'';
+      highlightJoin();
+      if(!get('.splash svg'))get('.splash').innerHTML=landscape(0,true);
+      pilot.focus({preventScroll:true});pilot.select();
+    }else if(s.view==='waiting'){
+      byId('leave').focus({preventScroll:true});
+    }else{
+      const first=s.host?byId('copy-link'):byId('go');
+      (first.disabled?byId('leave'):first).focus({preventScroll:true});
+    }
+  };
+    // Small arena illustrations. These share a horizon so changing the
+    // selection reads like a change of scenery rather than a page jump.
+    function landscape(index,hero=false) {
+      const [sky, horizon, ocean, deep, sun] = [
+        ['#108bdc','#7deeff','#08c7dd','#1755a5','#ffed87'],
+        ['#638ad5','#d6fcfa','#75dbff','#1685dc','#f3fdff'],
+        ['#241549','#ac449d','#37218a','#0e1646','#ff789a'],
+        ['#71377a','#ff9252','#d75044','#3e224b','#ffeb85']
+      ][index];
+      const fill = (hero?'pr-splash-':'pr-scene-') + index;
+      const palms = '<g fill="#144448"><path d="M-4 0Q-8-33 8-73Q2-31 5 0Z"/><path d="M8-69Q-21-94-45-57L-14-68-23-62 4-66Q-24-57-21-28L-4-54-7-45 10-66Q28-48 53-54L38-65 46-64Q33-76 12-69Q24-91 41-96Q11-104 8-74Q-2-103-24-97Z"/></g>';
+      let foreground = '';
+      if(index===0) {
+        foreground = '<path fill="#36a166" d="M0 160V70l42 32 32-6 49 42 43 4 35 20zm310 0 20-27 48-5 19-22 35-2 25-24 43 34v52z"/>'+
+          '<path fill="#ffd267" d="M0 132l146 19 49 15H0zm287 36 60-20 153-17v39z"/>'+
+          '<g transform="translate(378 146)"><path fill="#fff6d6" d="M-21 0l9-83h24l9 83z"/><path fill="#fe4846" d="M-17-31l2-19h30l2 19zM-16-75v-9h32v9zM-20-101l20-17 20 17z"/><path fill="#193351" d="M-22-89h44v7h-44zM-7 0v-20H7V0z"/><path fill="#fff895" d="M-12-100h24v11h-24z"/></g>'+
+          '<g transform="translate(91 156)">'+palms+'</g><g transform="translate(142 154) scale(.63)">'+palms+'</g>';
+      } else if(index===1) {
+        foreground = '<path stroke="#6898b3" stroke-width="2" opacity=".46" d="M0 44h500M0 93h500M80 0v140M145 0v140M210 0v140M275 0v140M340 0v140M405 0v140"/>'+
+          '<path fill="none" stroke="#456e95" stroke-width="25" d="M85 149V64Q85 40 135 45Q176 44 169 88"/><path fill="none" stroke="#cceff9" stroke-width="11" d="M84 149V59Q84 35 134 40Q172 40 167 82"/>'+
+          '<path fill="#fff" d="M0 102q230 37 500 0v45H0z"/>'+
+          '<g transform="translate(358 124) rotate(8)"><path fill="#ffa321" d="M-44-4l-42-9 16 26 41 4z"/><path fill="#ffde32" d="M-45 12Q-64-9-44-34A34 34 0 1 1 11 4Q37 17 78-8Q65 74-16 57Q-77 43-45 12Z"/><circle cx="-30" cy="-22" r="6" fill="#16385c"/><path fill="#ffba00" d="M-11 15Q-2 38 33 21Q10 60-16 34z"/></g>';
+        for(let i=0;i<14;i++)foreground+='<circle cx="'+(15+(i*127)%482)+'" cy="'+(147+(i*43)%33)+'" r="'+(9+i%5*3)+'" fill="#fff" opacity=".86"/>';
+      } else if(index===2) {
+        for(let i=0;i<20;i++){
+          const x=i*26,top=(i*31)%79+42, neon=i%3?'#fc62b1':'#5cfcff';
+          foreground+='<path fill="'+(i%2?'#35185c':'#171a49')+'" d="M'+x+' 146V'+top+'h27v'+(146-top)+'z"/>'+
+            '<path fill="none" stroke="'+neon+'" stroke-width="3" d="M'+(x+6)+' '+(top+7)+'h12m-12 6h12m-12 6h12"/>'+
+            '<path fill="'+neon+'" opacity=".5" d="M'+(x+4)+' 151h14l5 '+(i*31%45)+'h-9z"/>';
+        }
+        foreground+='<path fill="none" stroke="#141948" stroke-width="11" d="M0 158Q176-3 395 151"/><path fill="none" stroke="#35f7ff" stroke-width="4" d="M0 155Q176-6 395 148"/><path fill="#ff69ba" d="M390 150l-59-19 12-8 50 20z"/>';
+      } else {
+        foreground = '<path fill="#60274b" d="M0 152V85l47 35 27-34 81 46 55-20 50 32 140-26 49-39 51 22v50z"/>'+
+          '<path fill="#301e37" d="M184 157l72-40 73-72 58-3 70 80 43 14v26z"/>'+
+          '<path fill="#ff5322" d="M213 148l67-32 4-12 45-59 58-3 53 72-51-44 12 40-32-50-11 47-21 23 11-31-3-39-35 45 2-19-31 38z"/>'+
+          '<path fill="#ffe060" d="M325 49l6-7 54-1 9 8-36 5-42 48zM341 33l-38-29 25 5zM366 33l18-27-4 16z"/>'+
+          '<path fill="#1c2241" d="M0 148l41-14 13-24 27 8 11 38 15-24 15 7 13 26H0zm406 14 19-27 16 2 11-26 38 4 10 31v20z"/>';
+      }
+      let waves='';
+      for(let i=0;i<26;i++)waves+='<path d="M'+(i*151%469)+' '+(148+i*49%75)+'h'+(9+i%5*8)+'" stroke="white" stroke-width="'+(i%3+1)+'" opacity=".36"/>';
+      return '<svg aria-hidden="true" viewBox="0 0 500 234" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs>'+
+        '<linearGradient id="'+fill+'" x2="0" y2="1"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="'+horizon+'"/></linearGradient>'+
+        '<linearGradient id="'+fill+'-ocean" x2="0" y2="1"><stop stop-color="'+ocean+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient></defs>'+
+        '<path fill="url(#'+fill+')" d="M0 0h500v144H0z"/><circle cx="193" cy="87" r="48" fill="'+sun+'"/>'+
+        '<path fill="url(#'+fill+'-ocean)" d="M0 144h500v90H0z"/>'+foreground+waves+'</svg>';
+    }
+})();
+</script>
+<script src="party.js?v=1"></script>
+<script src="Build/f142af1937b654002b7dc9f600de2670.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -99,7 +593,9 @@
   const meter = loader.querySelector('progress');
   const label = document.getElementById('status');
   const retry = document.getElementById('retry');
-  const focusGame = () => canvas.focus({preventScroll:true});
+  const focusGame = () => {
+    if(document.getElementById('party').hidden)canvas.focus({preventScroll:true});
+  };
   function pixelRatio() {
     return Math.min(window.devicePixelRatio || 1,
       Math.sqrt(1440000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
@@ -135,9 +631,9 @@
     }
     const game = await createUnityInstance(canvas,{
       arguments: [],
-      dataUrl: "Build/0333d779ba1311415175d726d08594d1.data.unityweb",
-      frameworkUrl: "Build/841f66e612848ef2b381845f4f3fc91a.framework.js.unityweb",
-      codeUrl: "Build/31404bda2fc5f836748c0eb6a52e0ad1.wasm.unityweb",
+      dataUrl: "Build/5a53cac716b140bb33bd864bc68db69a.data.unityweb",
+      frameworkUrl: "Build/829923b752600ec5e2f7f1f150e3b960.framework.js.unityweb",
+      codeUrl: "Build/a468fe14dcd903120ed1929cadb162a3.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Pie-Rat Broadside",
