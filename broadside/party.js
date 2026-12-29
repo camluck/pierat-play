@@ -10,11 +10,29 @@
   const valid=x=>typeof x==='string'&&/^[A-Z0-9]{8}$/.test(x);
   const number=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
   const invite=new URL(location.href).searchParams.get('room')?.toUpperCase();
-  const namespace='pierat-broadside-1-';
+  const namespace='pierat-broadside-2-';
   let name='', code=valid(invite)?invite:'', self, host=false;
   let peer, generation=0, timer, phase='closed', map=0, rule=0, bots=2, rounds=0;
   let players=[], pending=[], world='', error='', status='', library;
+  let preview='', lastPreview='', savedStyle=null, requested=null, sequence=0;
   const wires=new Map();
+  // Only copy the three cosmetic fields. Never let a client select a seat,
+  // change another boat, or write a score via a customization packet.
+  function styleOf(p){
+    return p&&number(p.rat,7)&&number(p.paint,7)&&number(p.kit,2)
+      ? {rat:p.rat,paint:p.paint,kit:p.kit}:null;
+  }
+  function sameStyle(a,b){
+    return a.rat===b.rat&&a.paint===b.paint&&a.kit===b.kit;
+  }
+  function pilot(id,name,slot,style){
+    return {id,name,host:slot===0,ready:slot===0,wins:0,score:0,revision:0,
+      ...(style||{rat:slot,paint:slot,kit:0})};
+  }
+  function lineup(roster,viewer){
+    return {viewer,rats:roster.map(p=>p.rat),paints:roster.map(p=>p.paint),kits:roster.map(p=>p.kit)};
+  }
+  try{savedStyle=styleOf(JSON.parse(localStorage.getItem('broadside-style')))}catch{}
   try {name=localStorage.getItem('broadside-name')||''}catch{}
   function link(){
     const url=new URL(location.href);
@@ -28,8 +46,20 @@
   }
   function paint(){
     const view=phase==='playing'||phase==='results'?'closed':phase;
+    const roster=players.map(p=>({...p}));
+    if(view==='room'){
+      const index=roster.findIndex(p=>p.id===self);
+      // Preview rapid clicks locally while awaiting a host acknowledgement.
+      // Earlier snapshots must never make the chooser jump backwards.
+      if(requested)Object.assign(roster[index],requested.style,{ready:false});
+      const frame='P'+JSON.stringify(lineup(roster,index));
+      if(frame!==lastPreview)preview=lastPreview=frame;
+    }else{
+      preview=lastPreview='';
+      requested=null;
+    }
     window.partyRender({view,name,code,link:code?link():'',host,self,error,status,
-      maps,rules,map,rule,bots,players:players.map(p=>({...p})),rounds,canStart:ready()});
+      maps,rules,map,rule,bots,players:roster,rounds,canStart:!requested&&ready()});
   }
   function write(c,msg,skipSlow=false){
     if(!c?.open || (skipSlow && (c.bufferSize>0||c.dataChannel?.bufferedAmount>32768)))return;
@@ -70,7 +100,9 @@
   }
   function begin(index){
     phase='playing';world='';
-    pending=['S'+JSON.stringify({map,rule,bots,viewer:index,names:players.map(p=>p.name)})];
+    // A very quick rematch can arrive before Unity consumes the exit event.
+    pending=pending.filter(m=>m==='H');
+    pending.push('S'+JSON.stringify({map,rule,bots,...lineup(players,index),names:players.map(p=>p.name)}));
     paint();
   }
   function receiveHost(c,msg){
@@ -81,10 +113,14 @@
       if(!Array.isArray(r.players)||!r.players.length||r.players.length>8||
          !number(r.map,3)||!number(r.rule,2)||!number(r.bots,8-r.players.length)||!number(r.rounds,100000))throw Error();
       const roster=r.players.map((p,i)=>{
-        if(!valid(p.id)||!number(p.score,1000000)||!number(p.wins,r.rounds))throw Error();
-        return {id:p.id,name:safeName(p.name),host:i===0,score:p.score,wins:p.wins,ready:!!p.ready};
+        const style=styleOf(p);
+        if(!style||!number(p.revision,2147483647)||!valid(p.id)||!number(p.score,1000000)||!number(p.wins,r.rounds))throw Error();
+        return {id:p.id,name:safeName(p.name),host:i===0,score:p.score,wins:p.wins,
+          ready:!!p.ready,revision:p.revision,...style};
       });
-      if(roster.findIndex(p=>p.id===self)<1)throw Error();
+      const me=roster.findIndex(p=>p.id===self);
+      if(me<1||roster[0].id!==code||new Set(roster.map(p=>p.id)).size!==roster.length)throw Error();
+      if(requested&&roster[me].revision>=requested.revision)requested=null;
       clearTimeout(timer);
       if(phase==='results')pending.push('H');
       players=roster;map=r.map;rule=r.rule;bots=r.bots;rounds=r.rounds;
@@ -106,9 +142,19 @@
       if(kind!=='J')return;
       if(phase!=='room')return reject(c,'Round underway. Try again when the host returns to the room.');
       if(players.length>=8)return reject(c,'Room full. All eight seats are taken.');
-      let pilot=safeName(data);
-      if(players.some(p=>p.name===pilot))pilot=pilot.slice(0,10)+' #'+(players.length+1);
-      players.push({id:c.slot,name:pilot,host:false,ready:false,wins:0,score:0});
+      const join=JSON.parse(data);
+      if(typeof join.name!=='string'||(join.style!==null&&!styleOf(join.style)))return reject(c,'Invalid pilot.');
+      let nick=safeName(join.name);
+      if(players.some(p=>p.name===nick))nick=nick.slice(0,10)+' #'+(players.length+1);
+      players.push(pilot(c.slot,nick,players.length,styleOf(join.style)));
+      sync();return;
+    }
+    if(kind==='C'&&phase==='room'){
+      const update=JSON.parse(data);
+      const style=styleOf(update), p=players[i];
+      if(!style||!number(update.revision,2147483647)||update.revision<=p.revision)return;
+      if(!sameStyle(p,style))p.ready=false;
+      Object.assign(p,style,{revision:update.revision});
       sync();return;
     }
     if(kind==='Y'&&phase==='room'&&players[i].ready!==(data==='1')){
@@ -126,7 +172,7 @@
     let since=Date.now(),count=0;
     c.on('open',()=>{
       if(generation!==epoch)return;
-      if(!host)write(c,'J'+name);
+      if(!host)write(c,'J'+JSON.stringify({name,style:savedStyle}));
     });
     c.on('data',msg=>{
       if(generation!==epoch||wires.get(id)!==c)return;
@@ -189,7 +235,7 @@
         if(phase!=='waiting'){if(phase==='room')paint();return}
         if(host){
           clearTimeout(timer);phase='room';bots=2;
-          players=[{id:self,name,host:true,ready:true,wins:0,score:0}];sync();
+          players=[pilot(self,name,0,savedStyle)];sync();
         }else wire(p.connect(namespace+code,{serialization:'json',reliable:true}));
       });
     }catch{if(epoch===generation)shutdown('Online play unavailable. Check your connection and try again.')}
@@ -202,6 +248,20 @@
       return;
     }
     if(phase!=='room')return;
+    if(action==='style'){
+      const style=styleOf(value);
+      const me=players.find(p=>p.id===self);
+      if(!style||sameStyle(requested?.style||me,style))return;
+      savedStyle=style;
+      try{localStorage.setItem('broadside-style',JSON.stringify(style))}catch{}
+      if(host){Object.assign(me,style);sync()}
+      else{
+        requested={style,revision:++sequence};
+        write(wires.get(code),'C'+JSON.stringify({...style,revision:sequence}));
+        paint();
+      }
+      return;
+    }
     if(!host){
       if(action==='ready')write(wires.get(code),value?'Y1':'Y0');
       return;
@@ -221,6 +281,7 @@
     },
     poll(){
       if(pending.length)return pending.shift();
+      if(preview){const frame=preview;preview='';return frame}
       const last=world;world='';return last;
     },
     send(msg){
