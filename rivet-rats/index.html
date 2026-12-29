@@ -13,22 +13,22 @@ canvas{width:100%;min-width:0;min-height:0;aspect-ratio:16/9;display:block;outli
 #stage:fullscreen{display:grid;width:100vw;height:100dvh;background:#03070d;place-items:center;grid-template-rows:100%}
 #stage:fullscreen canvas{width:min(100vw,177.77778dvh)}
 #stage:fullscreen footer,[hidden]{display:none!important}
-footer{display:flex;align-items:center;color:#b3c5d6;padding:0 17px;gap:22px;background:#101622;font-size:clamp(10px,1vw,14px)}
+footer{display:flex;align-items:center;color:#b3c5d6;padding:0 17px;gap:16px;background:#101622;font-size:clamp(10px,1vw,14px)}
 b{color:#fff3d8}footer strong{font:20px Rivet;color:#ff7431;text-transform:uppercase;margin-right:auto}
 #loader{position:absolute;inset:0 0 41px;display:grid;align-content:center;justify-items:center;background:repeating-linear-gradient(125deg,transparent 0 20px,#33416312 21px 24px),radial-gradient(ellipse at 54% 90%,#233444,#0a111c 80%)}
 h1{font:clamp(46px,10vw,152px)/1 Rivet;margin:0 0 1rem;transform:rotate(-4deg);text-shadow:0 5px #080d18}
 h1 span{color:#ff6328}progress{height:9px;width:36%;accent-color:#ffb935;margin:1.4em 0}
 button{background:transparent;font:inherit;border:0;color:#f4ecd8;padding:.5em;cursor:pointer}button:hover,button:focus-visible{color:#37f2c6}
-@media(max-width:840px){footer span{display:none}}
+@media(max-width:890px){footer span{display:none}}
 </style>
 </head>
 <body>
 <main id="stage" aria-label="Rivet Rats">
-<canvas id="unity-canvas" width="1440" height="810" tabindex="0" aria-label="Rivet Rats. Use arrows to change your build. Enter to fight."></canvas>
+<canvas id="unity-canvas" width="1440" height="810" tabindex="0" aria-label="Rivet Rats. Use arrows to change your build. Enter to fight. Left click attacks. Right click uses your utility."></canvas>
 <div id="loader"><h1>RIVET <span>RATS</span></h1><progress value="0" max="100" aria-label="Loading game"></progress><div role="status" id="status">Loading game</div><button id="retry" hidden onclick="location.reload()">Try again</button></div>
-<footer><strong>Rivet Rats</strong><span><b>WASD</b> Drive</span><span><b>Space</b> Attack</span><span><b>Shift</b> Utility</span><span><b>P</b> Pause</span><span><b>M</b> Sound</span><span><b>T</b> Music</span><button id="full" disabled>Fullscreen</button></footer>
+<footer><strong>Rivet Rats</strong><span><b>WASD</b> Drive</span><span><b>Left click / Space</b> Attack</span><span><b>Right click / Shift</b> Utility</span><span><b>P</b> Pause</span><span><b>M</b> Sound</span><span><b>T</b> Music</span><button id="full" disabled>Fullscreen</button></footer>
 </main>
-<script src="Build/1025563177fbc7cf5a26a85d15267f4f.loader.js"></script>
+<script src="Build/0c595a73e2dc7aaf1a25cd3cc36abf6e.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -57,7 +57,9 @@ button{background:transparent;font:inherit;border:0;color:#f4ecd8;padding:.5em;c
     label.textContent = meter.value < 100 ? 'Loading game · ' + meter.value + '%' : 'Starting game';
   }
   canvas.addEventListener('pointerdown',focusGame);
-  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('contextmenu',e=>e.preventDefault(),true);
+  canvas.addEventListener('auxclick',e=>{ if(e.button===2)e.preventDefault(); });
+  canvas.addEventListener('mousedown', e=>{if(e.button===2)focusGame();},true);
   canvas.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
   canvas.addEventListener('webglcontextlost',()=>fail('Graphics connection lost. Reload to start again.'));
   full.hidden = !document.fullscreenEnabled;
@@ -76,9 +78,9 @@ button{background:transparent;font:inherit;border:0;color:#f4ecd8;padding:.5em;c
     const game = await createUnityInstance(canvas,{
       arguments: [],
       autoSyncPersistentDataPath: true,
-      dataUrl: "Build/a3e5d6781229acdf63029b292a7ed40e.data.unityweb",
-      frameworkUrl: "Build/615674fc874ec0b62a3abbb65360b859.framework.js.unityweb",
-      codeUrl: "Build/40f3261d5cd182c8527ff6d0099eba09.wasm.unityweb",
+      dataUrl: "Build/7fa7ac01ac3805d14799910d65eebc6b.data.unityweb",
+      frameworkUrl: "Build/c69d2b2260480b2302d16b377023195c.framework.js.unityweb",
+      codeUrl: "Build/4fd18668f3a0f6b65999f4077fec4108.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Rivet Rats",
