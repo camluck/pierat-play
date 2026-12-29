@@ -33,7 +33,8 @@
     a { color:var(--lime); margin-top:12px }
     footer,button,.keys,.keys span { display:flex; align-items:center }
     footer { height:var(--bar); padding-left:14px; justify-content:space-between; background:#091724; color:#bdd0df }
-    .keys { gap:clamp(9px,1.55vw,26px); white-space:nowrap }
+    .keys { gap:clamp(9px,1.18vw,20px); white-space:nowrap }
+    main { container-type:inline-size }
     .keys span { gap:6px }
     .keys.classic .battle,.keys:not(.classic) .delivery { display:none }
     kbd { font:700 11px system-ui,sans-serif; padding:1px 5px 2px; border:1px solid #394d5d;
@@ -43,13 +44,16 @@
     button:disabled { opacity:.5; cursor:wait }
     .mobile { display:none }
     @media(max-aspect-ratio:3/2) { .keys .extra { display:none } }
-    @media(max-width:1080px) { .keys .extra { display:none } }
-    @media(max-width:770px) { .keys .movement { display:none } }
-    @media(max-width:600px),(hover:none) and (pointer:coarse) {
+    @media(max-width:1200px) { .keys .extra { display:none } }
+    @media(max-width:862px) { .keys .movement { display:none } }
+    @media(max-width:670px),(hover:none) and (pointer:coarse) {
       .keys { display:none } .mobile { display:block } footer { font-size:12px }
     }
     @media(max-height:490px) { .keys .extra,.keys .movement { display:none } }
     @media(max-height:380px) { .keys { display:none } }
+    @container (max-width:1200px) { .keys .extra { display:none } }
+    @container (max-width:862px) { .keys .movement { display:none } }
+    @container (max-width:670px) { .keys { display:none } .mobile { display:block } }
     @media(max-width:360px) { button span { display:none } }
   </style>
 </head>
@@ -69,6 +73,7 @@
   <footer>
     <div class="keys" id="bindings">
       <span><kbd>W A S D</kbd>Drive</span>
+      <span class="battle"><kbd>Mouse</kbd>Aim</span>
       <span class="battle"><kbd>Left click</kbd>Shoot</span><span class="battle"><kbd>Right click</kbd>Pie</span>
       <span class="battle"><kbd>F</kbd>Gadget</span>
       <span class="delivery"><kbd>Left click / F</kbd>Fire</span><span class="delivery"><kbd>Right click</kbd>Throttle</span>
@@ -85,7 +90,7 @@
     </button>
   </footer>
 </main>
-<script src="Build/e4f4771d2c064f3ac429b4e48fbc4173.loader.js"></script>
+<script src="Build/3f31583e02d254b284e954f7039fb0ce.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -130,9 +135,9 @@
     }
     const game = await createUnityInstance(canvas,{
       arguments: [],
-      dataUrl: "Build/74d9f326f099cdb5eb0c68a99fac32ea.data.unityweb",
+      dataUrl: "Build/0333d779ba1311415175d726d08594d1.data.unityweb",
       frameworkUrl: "Build/841f66e612848ef2b381845f4f3fc91a.framework.js.unityweb",
-      codeUrl: "Build/6b6e6fce3954ed9957e9da826e1633cc.wasm.unityweb",
+      codeUrl: "Build/31404bda2fc5f836748c0eb6a52e0ad1.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Pie-Rat Broadside",
