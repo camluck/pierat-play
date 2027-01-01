@@ -28,7 +28,7 @@ button{background:transparent;font:inherit;border:0;color:#f4ecd8;padding:.5em;c
 <div id="loader"><h1>RIVET <span>RATS</span></h1><progress value="0" max="100" aria-label="Loading game"></progress><div role="status" id="status">Loading game</div><button id="retry" hidden onclick="location.reload()">Try again</button></div>
 <footer><strong>Rivet Rats</strong><span><b>WASD</b> Drive</span><span><b>Left click / Space</b> Attack</span><span><b>Right click / Shift</b> Utility</span><span><b>P</b> Pause</span><span><b>M</b> Sound</span><span><b>T</b> Music</span><button id="full" disabled>Fullscreen</button></footer>
 </main>
-<script src="Build/0c595a73e2dc7aaf1a25cd3cc36abf6e.loader.js"></script>
+<script src="Build/b5d926a96111c2a96d79e34ce851d028.loader.js"></script>
 <script>
   const canvas = document.getElementById('unity-canvas');
   const stage = document.getElementById('stage');
@@ -78,9 +78,9 @@ button{background:transparent;font:inherit;border:0;color:#f4ecd8;padding:.5em;c
     const game = await createUnityInstance(canvas,{
       arguments: [],
       autoSyncPersistentDataPath: true,
-      dataUrl: "Build/7fa7ac01ac3805d14799910d65eebc6b.data.unityweb",
+      dataUrl: "Build/741e48ec21f6212759ff16dcf9d94747.data.unityweb",
       frameworkUrl: "Build/c69d2b2260480b2302d16b377023195c.framework.js.unityweb",
-      codeUrl: "Build/4fd18668f3a0f6b65999f4077fec4108.wasm.unityweb",
+      codeUrl: "Build/44d3eac3000a66907b73fa4185d8a6b7.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Saltwater Arcade",
       productName: "Rivet Rats",
